@@ -69,7 +69,12 @@ POST   /api/availability     → set/clear my status for a slot
 POST   /api/rename           → rename a player across all availability
 POST   /api/settings         → set threshold
 GET    /ws                   → WebSocket; receives { type: 'state', payload: snapshot } on every mutation
+GET    /s/<b36>              → server-rendered share page for a single slot (OG-tagged for WhatsApp)
 ```
+
+### Share links
+
+Each slot card has a share button. Tapping it calls `navigator.share()` with a minimal URL like `https://padel.samuelbagattin.com/s/tf8y40`. The path token is base36 of the slot's unix-seconds timestamp; optional `?d=120` and `?l=Other+club` override the 90-min / "The Padel Bègles" defaults. Nothing is stored server-side — the share page renders entirely from URL params, so the link works forever (or until the date passes).
 
 ## Out of scope
 

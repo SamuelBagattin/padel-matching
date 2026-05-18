@@ -474,6 +474,45 @@
         try { await api("DELETE", `/api/slots/${slot.id}`); } catch (e) { alert(e.message); }
       });
     });
+    root.querySelectorAll("[data-share]").forEach(btn => {
+      btn.addEventListener("click", () => shareSlot(state.slots.find(s => s.id === btn.dataset.share)));
+    });
+  }
+
+  async function shareSlot(slot) {
+    if (!slot) return;
+    const token = Math.floor(slot.starts_at / 1000).toString(36);
+    const params = new URLSearchParams();
+    if (slot.duration_minutes !== 90) params.set("d", String(slot.duration_minutes));
+    if (slot.location && slot.location !== "The Padel Bègles") params.set("l", slot.location);
+    const qs = params.toString();
+    const url = `${location.origin}/s/${token}${qs ? "?" + qs : ""}`;
+    const d = fmtDay(slot.starts_at);
+    const title = `🎾 ${d.label} ${d.date} · ${fmtTime(slot.starts_at)}`;
+    const text = `${title}${slot.location ? ` · ${slot.location}` : ""}`;
+    if (navigator.share) {
+      try { await navigator.share({ title, text, url }); return; } catch { /* user cancelled or unsupported */ }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      flash("Lien copié");
+    } catch {
+      prompt("Copie ce lien :", url);
+    }
+  }
+
+  function flash(msg) {
+    let el = document.getElementById("flash");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "flash";
+      el.style.cssText = "position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#00d27a;color:#042419;font-weight:700;padding:10px 16px;border-radius:999px;box-shadow:0 10px 30px rgba(0,210,122,.4);z-index:50;opacity:0;transition:opacity .2s";
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.style.opacity = "1";
+    clearTimeout(flash._t);
+    flash._t = setTimeout(() => { el.style.opacity = "0"; }, 1800);
   }
 
   function renderSlot(slot, now) {
@@ -502,6 +541,9 @@
             ${slot.notes ? `<div class="notes">${escapeHtml(slot.notes)}</div>` : ""}
           </div>
           <div class="actions">
+            <button class="iconbtn" data-share="${slot.id}" aria-label="Partager">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/><line x1="15.4" y1="6.5" x2="8.6" y2="10.5"/></svg>
+            </button>
             <button class="iconbtn" data-edit="${slot.id}" aria-label="Modifier">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
             </button>

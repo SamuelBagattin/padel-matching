@@ -2,6 +2,18 @@
 
 Append-only log. Newest entries on top. Cap ~80 entries; archive older ones to `docs/journal-archive/YYYY-QN.md`.
 
+## 2026-05-18 — Stateless slot share links
+- **Did:** Added `GET /s/<b36>` route in `src/index.ts`. Path token = base36 of unix seconds; optional `?d=` (duration) and `?l=` (location) override the 90-min / "The Padel Bègles" defaults. Server returns HTML with `og:title/description/url` + Twitter Card meta so WhatsApp renders a card. Added share button to each slot card in `public/index.html` using `navigator.share()` with clipboard fallback + tiny "Lien copié" flash. Minimal share URL is ~40 chars (e.g. `https://padel.samuelbagattin.com/s/tf8y40`). Verified live.
+- **Why:** User wanted to share a single session in WhatsApp without persisting anything server-side.
+- **Decisions:** See ARCHITECTURE.md — "Stateless share links via base36 unix-seconds path".
+- **Open:** No `og:image` yet — WhatsApp falls back to a text-only card. Could add a static padel-themed PNG later if richer preview wanted.
+- **Lessons:** `wrangler dev` rewrites the incoming `Host` header to match the configured `routes` pattern; both `url.origin` and `request.headers.get("host")` return the prod hostname locally. Not actually a bug, but explains why "use Host header" doesn't change local behavior.
+
+## 2026-05-18 — Published public GitHub repo
+- **Did:** Wrote README.md, initialized git, committed, pushed to `https://github.com/SamuelBagattin/padel-matching` via `gh repo create --public --source=. --push`. Fixed ARCHITECTURE.md note that wrongly claimed `worker-configuration.d.ts` was committed (it's gitignored).
+- **Why:** Make the project discoverable + give friends a code reference.
+- **Open:** No LICENSE file yet — decide MIT vs unlicensed when time allows.
+
 ## 2026-05-18 — Migrated to project-memory system
 - **Did:** Adopted lightweight project-memory (CLAUDE.md + docs/{PROJECT,ARCHITECTURE,JOURNAL}.md + project-memory skill).
 - **Why:** Replace zero-memory state with a self-maintaining system before the codebase grows beyond what fits in a single session.

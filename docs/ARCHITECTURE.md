@@ -10,7 +10,7 @@
 - **Hosting:** `https://padel.samuelbagattin.com` (custom domain, Cloudflare-managed DNS + cert via `routes[0].custom_domain: true`).
 
 ## Structure
-- `src/index.ts` — Worker `fetch` handler + `PadelRoom` Durable Object class. REST endpoints under `/api/*`, WebSocket at `/ws`, everything else falls through to `env.ASSETS`.
+- `src/index.ts` — Worker `fetch` handler + `PadelRoom` Durable Object class. REST endpoints under `/api/*`, WebSocket at `/ws`, server-rendered share pages at `/s/<b36>`, everything else falls through to `env.ASSETS`.
 - `public/index.html` — full UI in one file. Mobile-first dark theme, padel-green accent. Onboarding overlay → slot grid grouped by day → modal flows for add/edit/settings/rename.
 - `wrangler.jsonc` — DO binding, assets binding, sqlite migration, custom-domain route, observability on.
 - `tsconfig.json` — strict, `types: ["./worker-configuration.d.ts"]`.
@@ -26,6 +26,9 @@
 
 ## Key decisions
 _Append decisions in reverse-chronological order. One paragraph each: what, why, what was rejected. Date every entry._
+
+### 2026-05-18 — Stateless share links via base36 unix-seconds path
+Share-a-single-session links use `GET /s/<b36>` where the path segment is base36-encoded unix seconds; optional `?d=` and `?l=` overrides apply when the slot deviates from the defaults (90 min, "The Padel Bègles"). The Worker returns a fully server-side-rendered HTML page with OpenGraph + Twitter Card meta so messengers (WhatsApp the primary target) render a link card. Rejected: a `/s/?json=...` short-link service that resolves IDs from the DO (introduces storage, breaks "no server-side state for shares"), and base64url payload encoding (no shorter than query params for our payload, less readable). All info needed to render the page is in the URL itself.
 
 ### 2026-05-18 — Migrated to project-memory system
 Adopted the lightweight project-memory pattern (CLAUDE.md + docs/{PROJECT,ARCHITECTURE,JOURNAL}.md + project-memory skill). Rejected heavyweight alternatives (BMAD-style multi-persona frameworks) as too much ceremony for a one-developer single-purpose project.

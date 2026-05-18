@@ -262,9 +262,120 @@ export default {
       }
     }
 
+    if (url.pathname.startsWith("/s/")) {
+      return renderSharePage(url, request);
+    }
+
     return env.ASSETS.fetch(request);
   },
 } satisfies ExportedHandler<Env>;
+
+function renderSharePage(url: URL, request: Request): Response {
+  const token = url.pathname.slice(3);
+  const unixSec = parseInt(token, 36);
+  if (!Number.isFinite(unixSec) || unixSec < 1_000_000_000 || unixSec > 4_000_000_000) {
+    return new Response("not found", { status: 404 });
+  }
+  const startsAt = unixSec * 1000;
+  const duration = clampInt(url.searchParams.get("d"), 30, 240, 90);
+  const location = (url.searchParams.get("l") || "The Padel Bègles").slice(0, 80);
+  const endsAt = startsAt + duration * 60_000;
+
+  const host = request.headers.get("host") ?? url.host;
+  const proto = host.startsWith("localhost") || host.startsWith("127.0.0.1") ? "http" : "https";
+  const origin = `${proto}://${host}`;
+
+  const date = new Date(startsAt);
+  const end = new Date(endsAt);
+  const dayLabel = date.toLocaleDateString("fr-FR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    timeZone: "Europe/Paris",
+  });
+  const startTime = date.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
+  const endTime = end.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
+  const titleDay = dayLabel.charAt(0).toUpperCase() + dayLabel.slice(1);
+
+  const ogTitle = `🎾 ${titleDay} · ${startTime}`;
+  const ogDesc = `${duration} min · ${location} — vote sur ${host}`;
+  const shareUrl = `${origin}${url.pathname}${url.search}`;
+  const appUrl = `${origin}/`;
+
+  const html = `<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c1410">
+<title>${escapeHtml(ogTitle)}</title>
+<meta property="og:type" content="website">
+<meta property="og:title" content="${escapeAttr(ogTitle)}">
+<meta property="og:description" content="${escapeAttr(ogDesc)}">
+<meta property="og:url" content="${escapeAttr(shareUrl)}">
+<meta property="og:site_name" content="Padel">
+<meta property="og:locale" content="fr_FR">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="${escapeAttr(ogTitle)}">
+<meta name="twitter:description" content="${escapeAttr(ogDesc)}">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎾</text></svg>">
+<style>
+  :root { --bg:#0c1410; --surface:#15201a; --line:#243831; --text:#e8f3ec; --muted:#7c8c83; --green:#00d27a; --shadow:0 14px 40px rgba(0,0,0,.45); }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif;-webkit-font-smoothing:antialiased;min-height:100dvh}
+  main{max-width:520px;margin:0 auto;padding:32px 20px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;min-height:100dvh}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.08em;font-size:16px;margin-bottom:28px}
+  .brand .ball{width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#d8ff4a,#b9e83a 60%,#8bbf24);box-shadow:0 0 0 2px var(--bg) inset}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:24px;box-shadow:var(--shadow)}
+  .eyebrow{font-size:12px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:var(--green);margin-bottom:10px}
+  .day{font-size:22px;font-weight:800;letter-spacing:-.01em;margin-bottom:4px}
+  .time{font-size:38px;font-weight:800;letter-spacing:-.02em;line-height:1.05;margin-bottom:6px}
+  .time .arrow{color:var(--muted);font-weight:600;font-size:22px}
+  .meta{color:var(--muted);font-weight:600;font-size:14px;margin-bottom:18px}
+  .where{display:flex;align-items:center;gap:8px;color:var(--text);font-size:15px;padding:12px 14px;background:rgba(0,210,122,.06);border:1px solid rgba(0,210,122,.18);border-radius:12px}
+  .cta{display:inline-flex;align-items:center;justify-content:center;gap:10px;margin-top:24px;height:54px;border-radius:14px;background:var(--green);color:#042419;font-weight:800;font-size:16px;text-decoration:none;padding:0 22px;box-shadow:0 10px 26px rgba(0,210,122,.25)}
+  .cta:active{transform:scale(.98)}
+  .foot{margin-top:auto;padding-top:32px;color:var(--muted);font-size:12px;text-align:center}
+  .foot a{color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+  <div class="brand"><span class="ball"></span><span>PADEL</span></div>
+  <div class="card">
+    <div class="eyebrow">Créneau partagé</div>
+    <div class="day">${escapeHtml(titleDay)}</div>
+    <div class="time">${escapeHtml(startTime)} <span class="arrow">→ ${escapeHtml(endTime)}</span></div>
+    <div class="meta">${duration} min</div>
+    <div class="where">📍 ${escapeHtml(location)}</div>
+    <a class="cta" href="${escapeAttr(appUrl)}">Voir tous les créneaux et voter →</a>
+  </div>
+  <div class="foot">Aucune donnée stockée — toute l'info est dans le lien.</div>
+</main>
+</body>
+</html>`;
+
+  return new Response(html, {
+    headers: {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "public, max-age=300, s-maxage=300",
+    },
+  });
+}
+
+function clampInt(raw: string | null, min: number, max: number, fallback: number): number {
+  if (!raw) return fallback;
+  const n = parseInt(raw, 10);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(min, Math.min(max, n));
+}
+
+function escapeHtml(s: string): string {
+  return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
+}
+function escapeAttr(s: string): string {
+  return escapeHtml(s);
+}
 
 async function routeApi(
   request: Request,

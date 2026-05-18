@@ -12,6 +12,7 @@ Samuel + 3 padel-playing friends (group of 4). Casual, mobile-first; opening the
 - Add / edit / remove candidate slots from inside the app (any user).
 - Slots seeded from the booking app (thepadel.mymobileapp.fr) via Playwright scrape + API POSTs.
 - Threshold setting (default 4) — slots reaching it visually highlighted as "À RÉSERVER".
+- Stateless share links — share a single slot to WhatsApp; recipient sees a card preview rendered server-side from URL params alone (no DB lookup).
 
 ## Scope — out (non-goals)
 - Authentication beyond a first-name stored in `localStorage`.
