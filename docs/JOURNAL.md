@@ -2,6 +2,13 @@
 
 Append-only log. Newest entries on top. Cap ~80 entries; archive older ones to `docs/journal-archive/YYYY-QN.md`.
 
+## 2026-05-18 — Dynamic OG images for share links
+- **Did:** Added `GET /og/<b36>` route serving a 1200×630 PNG generated per-slot via `workers-og` (satori + resvg-wasm). Share HTML now references it via `og:image` + `twitter:card: summary_large_image` → WhatsApp shows a card with the image, GitHub-style. Cold render ~500 ms, ~120 KB PNG, cached `public, max-age=31536000, immutable`.
+- **Why:** Text-only WhatsApp cards looked weak; user wanted a real visual preview like GitHub social cards.
+- **Decisions:** See ARCHITECTURE.md — "Dynamic OG images via workers-og".
+- **Open:** _none._
+- **Lessons:** Satori needs explicit pixel widths on the root container — `width:100%` collapses to ~720px instead of filling the canvas. Always `width:1200px;height:630px` on the outer flex div.
+
 ## 2026-05-18 — Stateless slot share links
 - **Did:** Added `GET /s/<b36>` route in `src/index.ts`. Path token = base36 of unix seconds; optional `?d=` (duration) and `?l=` (location) override the 90-min / "The Padel Bègles" defaults. Server returns HTML with `og:title/description/url` + Twitter Card meta so WhatsApp renders a card. Added share button to each slot card in `public/index.html` using `navigator.share()` with clipboard fallback + tiny "Lien copié" flash. Minimal share URL is ~40 chars (e.g. `https://padel.samuelbagattin.com/s/tf8y40`). Verified live.
 - **Why:** User wanted to share a single session in WhatsApp without persisting anything server-side.

@@ -1,4 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
+import { ImageResponse } from "workers-og";
 
 export interface Env {
   ROOM: DurableObjectNamespace<PadelRoom>;
@@ -266,6 +267,10 @@ export default {
       return renderSharePage(url, request);
     }
 
+    if (url.pathname.startsWith("/og/")) {
+      return renderOgImage(url);
+    }
+
     return env.ASSETS.fetch(request);
   },
 } satisfies ExportedHandler<Env>;
@@ -301,6 +306,7 @@ function renderSharePage(url: URL, request: Request): Response {
   const ogDesc = `${duration} min · ${location} — vote sur ${host}`;
   const shareUrl = `${origin}${url.pathname}${url.search}`;
   const appUrl = `${origin}/`;
+  const ogImageUrl = `${origin}/og/${token}${url.search}`;
 
   const html = `<!doctype html>
 <html lang="fr">
@@ -315,9 +321,15 @@ function renderSharePage(url: URL, request: Request): Response {
 <meta property="og:url" content="${escapeAttr(shareUrl)}">
 <meta property="og:site_name" content="Padel">
 <meta property="og:locale" content="fr_FR">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="${escapeAttr(ogImageUrl)}">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${escapeAttr(ogTitle)}">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${escapeAttr(ogTitle)}">
 <meta name="twitter:description" content="${escapeAttr(ogDesc)}">
+<meta name="twitter:image" content="${escapeAttr(ogImageUrl)}">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎾</text></svg>">
 <style>
   :root { --bg:#0c1410; --surface:#15201a; --line:#243831; --text:#e8f3ec; --muted:#7c8c83; --green:#00d27a; --shadow:0 14px 40px rgba(0,0,0,.45); }
@@ -359,6 +371,59 @@ function renderSharePage(url: URL, request: Request): Response {
     headers: {
       "content-type": "text/html; charset=utf-8",
       "cache-control": "public, max-age=300, s-maxage=300",
+    },
+  });
+}
+
+function renderOgImage(url: URL): Response {
+  const token = url.pathname.slice(4);
+  const unixSec = parseInt(token, 36);
+  if (!Number.isFinite(unixSec) || unixSec < 1_000_000_000 || unixSec > 4_000_000_000) {
+    return new Response("not found", { status: 404 });
+  }
+  const startsAt = unixSec * 1000;
+  const duration = clampInt(url.searchParams.get("d"), 30, 240, 90);
+  const location = (url.searchParams.get("l") || "The Padel Bègles").slice(0, 80);
+  const endsAt = startsAt + duration * 60_000;
+
+  const date = new Date(startsAt);
+  const end = new Date(endsAt);
+  const dayLabel = date.toLocaleDateString("fr-FR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    timeZone: "Europe/Paris",
+  });
+  const startTime = date.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
+  const endTime = end.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
+  const titleDay = dayLabel.charAt(0).toUpperCase() + dayLabel.slice(1);
+
+  const html = `<div style="display:flex;width:1200px;height:630px;flex-direction:column;background:linear-gradient(135deg,#0c1410 0%,#1a2a22 60%,#0c1410 100%);color:#e8f3ec;padding:64px;font-family:'Inter'">
+    <div style="display:flex;align-items:center">
+      <div style="display:flex;width:48px;height:48px;border-radius:24px;background:#d8ff4a;margin-right:16px"></div>
+      <span style="font-size:28px;font-weight:800;letter-spacing:6px">PADEL</span>
+    </div>
+    <div style="display:flex;flex-direction:column;margin-top:auto">
+      <span style="color:#00d27a;font-size:24px;font-weight:800;letter-spacing:6px;margin-bottom:20px">CRÉNEAU PARTAGÉ</span>
+      <span style="color:#e8f3ec;font-size:60px;font-weight:700;line-height:1.05;margin-bottom:12px">${escapeHtml(titleDay)}</span>
+      <div style="display:flex;align-items:flex-end;color:#e8f3ec">
+        <span style="font-size:128px;font-weight:800;letter-spacing:-3px;line-height:1">${escapeHtml(startTime)}</span>
+        <span style="font-size:56px;color:#7c8c83;margin:0 28px 18px 28px">→</span>
+        <span style="font-size:80px;font-weight:700;letter-spacing:-2px;line-height:1;color:#7c8c83;padding-bottom:6px">${escapeHtml(endTime)}</span>
+      </div>
+      <div style="display:flex;align-items:center;margin-top:32px">
+        <div style="display:flex;align-items:center;background:rgba(0,210,122,0.14);color:#b8ffd9;border-radius:999px;padding:14px 26px;font-size:30px;font-weight:600;margin-right:16px;border:1px solid rgba(0,210,122,0.32)">${escapeHtml(location)}</div>
+        <div style="display:flex;background:rgba(255,255,255,0.06);color:#7c8c83;border-radius:999px;padding:14px 26px;font-size:30px;font-weight:600">${duration} min</div>
+      </div>
+    </div>
+  </div>`;
+
+  return new ImageResponse(html, {
+    width: 1200,
+    height: 630,
+    format: "png",
+    headers: {
+      "cache-control": "public, max-age=31536000, immutable",
     },
   });
 }

@@ -70,11 +70,14 @@ POST   /api/rename           → rename a player across all availability
 POST   /api/settings         → set threshold
 GET    /ws                   → WebSocket; receives { type: 'state', payload: snapshot } on every mutation
 GET    /s/<b36>              → server-rendered share page for a single slot (OG-tagged for WhatsApp)
+GET    /og/<b36>              → dynamic 1200×630 PNG preview for the share card (workers-og)
 ```
 
 ### Share links
 
 Each slot card has a share button. Tapping it calls `navigator.share()` with a minimal URL like `https://padel.samuelbagattin.com/s/tf8y40`. The path token is base36 of the slot's unix-seconds timestamp; optional `?d=120` and `?l=Other+club` override the 90-min / "The Padel Bègles" defaults. Nothing is stored server-side — the share page renders entirely from URL params, so the link works forever (or until the date passes).
+
+The companion `/og/<b36>` route generates a per-slot 1200×630 PNG (padel-green theme, day + time + location) using [`workers-og`](https://github.com/kvnang/workers-og). WhatsApp, Discord, iMessage, Twitter etc. all render the image preview.
 
 ## Out of scope
 
