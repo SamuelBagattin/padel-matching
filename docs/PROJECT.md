@@ -22,7 +22,7 @@ Samuel + 3 padel-playing friends (group of 4). Casual, mobile-first; opening the
 ## Status
 - **Phase:** Live — migrated to project-memory on 2026-05-18.
 - **Project started:** 2026-05-18 (single-session greenfield build).
-- **Last significant activity:** 2026-05-18 — seeded 42 slots (Mon 18/05 → Fri 29/05, weekday ≥18h) from booking-app scrape.
+- **Last significant activity:** 2026-07-07 — reseeded the live poll with 70 slots (Fri 17 → Mon 20 Jul 2026, every available slot) from booking-app screenshots.
 - **Next milestone:** _TODO_
 
 ## References

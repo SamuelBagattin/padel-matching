@@ -2,6 +2,13 @@
 
 Append-only log. Newest entries on top. Cap ~80 entries; archive older ones to `docs/journal-archive/YYYY-QN.md`.
 
+## 2026-07-07 — Reseeded slots for a new poll (Fri 17 → Mon 20 Jul)
+- **Did:** Replaced the live poll's 42 slots with 70 new ones from booking-app screenshots (Ve 17 / Sa 18 / Di 19 / Lu 20 Juil 2026). Seeded every available slot in both time columns (e.g. both 09h00·2T and 09h15·3T as distinct slots); skipped all "Aucun". Per day: Fri 15, Sat 18, Sun 18, Mon 19. Each slot's `notes` now carries courts + price (`2 Terrains | Dès 36 €`, singular `1 Terrain` preserved for Mon 12h00/19h30). Duration 90 min, location "The Padel Bègles". Ran a throwaway Python script against the live `/api/*`: GET state → DELETE each existing → POST new. Verified 70 live, timestamps decode back to correct Paris weekday/hour.
+- **Why:** Samuel is running another availability poll for a different week.
+- **Decisions:** Granularity — user chose "every available slot, both columns" over deduping the 15-min twin rows. `MA 21 Juil` tab had no screenshot, left out.
+- **Open:** Tue 21 Jul not seeded (no screenshot).
+- **Lessons:** Cloudflare in front of the app 403s the default `python-urllib` User-Agent; set `user-agent: curl/8.7.1` on API calls. This was the first slot mutation done straight against prod `/api/*` rather than via the UI or a Playwright scrape — the REST surface alone is enough to reseed.
+
 ## 2026-05-18 — Dynamic OG images for share links
 - **Did:** Added `GET /og/<b36>` route serving a 1200×630 PNG generated per-slot via `workers-og` (satori + resvg-wasm). Share HTML now references it via `og:image` + `twitter:card: summary_large_image` → WhatsApp shows a card with the image, GitHub-style. Cold render ~500 ms, ~120 KB PNG, cached `public, max-age=31536000, immutable`.
 - **Why:** Text-only WhatsApp cards looked weak; user wanted a real visual preview like GitHub social cards.
